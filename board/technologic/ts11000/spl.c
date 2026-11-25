@@ -55,7 +55,7 @@ void board_init_f(ulong dummy)
 	memset(__bss_start, 0, __bss_end - __bss_start);
 
 #ifdef CONFIG_SPL_RECOVER_DATA_SECTION
-	if (IS_ENABLED(CONFIG_SPL_BUILD))
+	if (IS_ENABLED(CONFIG_XPL_BUILD))
 		spl_save_restore_data();
 #endif
 
