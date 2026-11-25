@@ -7,7 +7,7 @@
 obj-y += ts4300.o
 obj-y += ../../../board/nxp/common/
 
-ifdef CONFIG_SPL_BUILD
+ifdef CONFIG_XPL_BUILD
 obj-y += spl.o
 obj-y += lpddr4x-8gb.o
 obj-y += lpddr4x-16gb.o
