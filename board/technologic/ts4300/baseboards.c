@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+#include <alist.h>
 #include <extension_board.h>
 #include <dm/uclass.h>
 #include <linux/io.h>
@@ -10,39 +11,8 @@
 #include <i2c.h>
 #include <env.h>
 
-/*
- * construct_baseboard_overlay_str
- *
- * This function allocates and initializes a struct extension.
- * It returns a pointer to the allocated struct if successful,
- * or NULL if the environment does not have the required variables.
- *
- * The caller is responsible for freeing the returned struct.
- */
-struct extension *create_extension(char *suffix)
-{
-	uint8_t baseboard_id;
-	struct extension *ext;
-
-	baseboard_id = env_get_hex("baseboard_id", 0);
-	if (!baseboard_id)
-		return NULL;
-
-	ext = calloc(1, sizeof(struct extension));
-	if (!ext)
-		return NULL;
-
-	snprintf(ext->owner, sizeof(ext->owner), "embeddedTS");
-
-	if (!suffix)
-		snprintf(ext->overlay, sizeof(ext->overlay),
-			 "imx93-ts4300-%02x.dtbo", baseboard_id);
-	else
-		snprintf(ext->overlay, sizeof(ext->overlay),
-			 "imx93-ts4300-%02x-%s.dtbo", baseboard_id, suffix);
-
-	return ext;
-}
+#if CONFIG_IS_ENABLED(SUPPORT_EXTENSION_SCAN) && \
+	!CONFIG_IS_ENABLED(XPL_BUILD)
 
 /* Returns 1 if the mipi2dp is present */
 int ts8551_mipi2dp_present(void)
@@ -122,9 +92,9 @@ out:
  * Call do_bbdetect() before calling this function. Doing so ensures
  * the needed environment variables are populated.
  */
-int extension_board_scan(struct list_head *extension_list)
+static int ets_extension_board_scan(struct udevice *dev, struct alist *extension_list)
 {
-	struct extension *baseboard;
+	struct extension baseboard = {0};
 	uint8_t baseboard_rev;
 	uint8_t baseboard_id;
 	int extensions = 1; /* will always be at least 1 baseboard extension */
@@ -132,38 +102,47 @@ int extension_board_scan(struct list_head *extension_list)
 	baseboard_id = env_get_hex("baseboard_id", 0);
 	if (!baseboard_id)
 		return 0;
+
 	baseboard_rev = env_get_hex("baseboard_rev", 0);
 
-	/* Add baseboard extension */
-	baseboard = create_extension(0);
-	if (!baseboard)
-		return 0;
-	list_add_tail(&baseboard->list, extension_list);
-
-	snprintf(baseboard->version, sizeof(baseboard->version),
-		 "%d", baseboard_rev);
-
+	snprintf(baseboard.owner, sizeof(baseboard.owner), "embeddedTS");
+	snprintf(baseboard.version, sizeof(baseboard.version),
+			"%d", baseboard_rev);
+	snprintf(baseboard.overlay, sizeof(baseboard.overlay),
+			"imx93-ts4300-%02x.dtbo", baseboard_id);
 	switch (baseboard_id) {
 	case 0x16:
-		snprintf(baseboard->name, sizeof(baseboard->name), "TS-8551");
-
-		/* Check for TS-RD-MIPI2DP card by toggling CN1_096 to take it out of
-		 * reset, and looking for 0x0f to ack.
-		 */
-		if (ts8551_mipi2dp_present()) {
-			struct extension *dc = create_extension("mipi2dp");
-
-			snprintf(dc->name, sizeof(dc->name), "TS-RD-MIPI2DP");
-			list_add_tail(&dc->list, extension_list);
-			extensions++;
-		}
-
+		snprintf(baseboard.name, sizeof(baseboard.name), "TS-8551");
 		break;
 	default:
-		snprintf(baseboard->name, sizeof(baseboard->name),
+		snprintf(baseboard.name, sizeof(baseboard.name),
 			 "Custom Baseboard ID=0x%02x", baseboard_id);
 		break;
+	}
+	if (!alist_add(extension_list, baseboard))
+		return -ENOMEM;
+
+	/* Check for TS-RD-MIPI2DP card by toggling CN1_096 to take it out of
+	 * reset, and looking for 0x0f to ack.
+	 */
+	if (baseboard_id == 0x16 && ts8551_mipi2dp_present()) {
+		struct extension dc = {0};
+		snprintf(dc.owner, sizeof(dc.owner), "embeddedTS");
+		snprintf(dc.name, sizeof(dc.name), "TS-RD-MIPI2DP");
+		snprintf(dc.overlay, sizeof(dc.overlay),
+				"imx93-ts4300-%02x-mipi2dp.dtbo", baseboard_id);
+		if (!alist_add(extension_list, dc))
+			return -ENOMEM;
+		extensions++;
 	}
 
 	return extensions;
 }
+
+U_BOOT_EXTENSION(ets_extension, ets_extension_board_scan);
+
+U_BOOT_DRVINFO(ets_extension) = {
+	.name = "ets_extension",
+};
+
+#endif // SUPPORT_EXTENSION_SCAN
