@@ -34,7 +34,7 @@
 #include <asm/arch/trdc.h>
 
 #include <asm/gpio.h>
-#include "parse_straps.h"
+#include "lpddr4x.h"
 #include "../ts-common/wizard.h"
 
 DECLARE_GLOBAL_DATA_PTR;
@@ -65,24 +65,34 @@ void spl_board_init(void)
 		printf("Fail to start RNG: %d\n", ret);
 }
 
-extern struct dram_timing_info dram_timing_8gb;
-extern struct dram_timing_info dram_timing_16gb_half;
 void spl_dram_init(void)
 {
-	struct dram_timing_info *ptiming;
-	u16 resistor_straps = read_bom_straps();
+	struct dram_timing_info *ptiming = NULL;
+	struct ets_device_config *devcfg = wizard_read_config();
 
-	/* On P2, R82 is the only difference between rams.  R82 populated = 1G, depopulated = 2G*/
-	if (resistor_straps & (1 << 1)) {
-		printf("DDR: 1 GB, resistor_straps=%04x\n", resistor_straps);
-		ptiming = &dram_timing_8gb;
-	} else {
-		printf("DDR: 2 GB (1G Usable), resistor_straps=%04x\n", resistor_straps);
-		ptiming = &dram_timing_16gb_half;
+	if (devcfg) {
+		/* R131 = 0 1GB, 1 = 2GB */
+		switch (devcfg->ram_timing) {
+			case 0:
+				printf("DDR: 1 GB, ram_timing=0\n");
+				ptiming = &dram_timing_8gb;
+				break;
+			case 1:
+				printf("DDR: 2 GB, ram_timing=1\n");
+				ptiming = &dram_timing_16gb_half;
+				break;
+			default:
+				printf("DDR: Unsupported ram_timing value %d, you probably need a newer u-boot\n",
+						devcfg->ram_timing);
+		}
 	}
 
-	printf("DDR: %uMTS\n", ptiming->fsp_msg[0].drate);
-	ddr_init(ptiming);
+	if (ptiming) {
+		printf("DDR: %uMTS\n", ptiming->fsp_msg[0].drate);
+		ddr_init(ptiming);
+	} else {
+		panic("Could not read ram configuration from the wizard\n");
+	}
 }
 
 int power_init_board(void)
