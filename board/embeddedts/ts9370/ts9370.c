@@ -23,9 +23,9 @@
 #include <linux/delay.h>
 
 #include <dm/root.h>
-#include "../ts-common/fpga_bootloader.h"
-#include "../ts-common/ts-macs.h"
-#include "../ts-common/wizard.h"
+#include "../common/fpga_bootloader.h"
+#include "../common/ts-macs.h"
+#include "../common/wizard.h"
 
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -51,7 +51,7 @@ static const iomux_v3_cfg_t fpga_pads[] = {
 struct efi_fw_image fw_images[] = {
 	{
 		.image_type_id = IMX_BOOT_IMAGE_GUID,
-		.fw_name = u"IMX93-TS-9390",
+		.fw_name = u"IMX93-TS-9370",
 		.image_index = 1,
 	},
 };
@@ -145,7 +145,7 @@ int board_late_init(void)
 		env_set("sec_boot", "no");
 
 	if (IS_ENABLED(CONFIG_ENV_VARS_UBOOT_RUNTIME_CONFIG)) {
-		env_set("board_name", "TS-9390");
+		env_set("board_name", "TS-9370");
 		devcfg = wizard_read_config();
 		if (devcfg) {
 			env_set("board_rev", devcfg->pcb_rev);
