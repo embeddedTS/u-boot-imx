@@ -21,7 +21,6 @@ static void increment_mac(uint8_t *);
 void setup_mac_addresses(int n_macs)
 {
 	unsigned char enetaddr[6];
-	char mac_str[16];
 	int ret, i;
 
 	ret = wizard_read_mac(enetaddr);
@@ -35,12 +34,9 @@ void setup_mac_addresses(int n_macs)
 		return;
 	}
 
-	eth_env_set_enetaddr("ethaddr", enetaddr);
-
-	for (i = 1; i < n_macs; i++) {
+	for (i = 0; i < n_macs; i++) {
+		eth_env_set_enetaddr_by_index("eth", i, enetaddr);
 		increment_mac(enetaddr);
-		snprintf(mac_str, sizeof(mac_str), "eth%daddr", i);
-		eth_env_set_enetaddr(mac_str, enetaddr);
 	}
 }
 
