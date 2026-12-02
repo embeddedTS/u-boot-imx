@@ -1,16 +1,15 @@
-if TARGET_IMX93_TS4300
+if TARGET_IMX93_TS9390
 
 config SYS_BOARD
-	default "ts4300"
+	default "ts9390"
 
 config SYS_VENDOR
-	default "technologic"
+	default "embeddedts"
 
 config SYS_CONFIG_NAME
-	default "ts4300"
+	default "ts9390"
 
 config DDR_MEM_SIZE
 	hex "DDR4 size used to select correct initialization."
 	default 0x10000000
-
 endif

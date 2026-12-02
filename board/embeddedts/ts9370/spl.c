@@ -35,7 +35,7 @@
 
 #include <asm/gpio.h>
 #include "lpddr4x.h"
-#include "../ts-common/wizard.h"
+#include "../common/wizard.h"
 
 DECLARE_GLOBAL_DATA_PTR;
 

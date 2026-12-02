@@ -35,7 +35,7 @@
 
 #include <asm/gpio.h>
 #include "lpddr4x.h"
-#include "../ts-common/wizard.h"
+#include "../common/wizard.h"
 
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -79,7 +79,7 @@ void spl_dram_init(void)
 				break;
 			case 1:
 				printf("DDR: 2 GB, ram_timing=1\n");
-				ptiming = &dram_timing_16gb_half;
+				ptiming = &dram_timing_16gb;
 				break;
 			default:
 				printf("DDR: Unsupported ram_timing value %d, you probably need a newer u-boot\n",
