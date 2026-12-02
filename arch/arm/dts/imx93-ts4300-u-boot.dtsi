@@ -17,6 +17,7 @@
 		ethernet0 = &eqos;
 		ethernet1 = &fec;
 		usbgadget0 = &usbg1;
+		wizardbus = &lpi2c4;
 	};
 
 	usbg1: usbg1 {
@@ -170,6 +171,14 @@
 	bootph-pre-ram;
 };
 
+&lpi2c4 {
+	bootph-pre-ram;
+};
+
+&wizard {
+	bootph-pre-ram;
+};
+
 &{/soc@0/bus@44000000/i2c@44350000/pmic@25} {
 	bootph-pre-ram;
 };
@@ -183,6 +192,10 @@
 };
 
 &pinctrl_lpi2c2 {
+	bootph-pre-ram;
+};
+
+&pinctrl_lpi2c4 {
 	bootph-pre-ram;
 };
 

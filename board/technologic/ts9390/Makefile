@@ -14,4 +14,3 @@ obj-y += lpddr4x-8gb.o
 
 endif
 obj-y += ../ts-common/
-obj-y += parse_straps.o

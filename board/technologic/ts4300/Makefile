@@ -14,6 +14,5 @@ obj-y += lpddr4x-16gb.o
 endif
 
 obj-y += ../ts-common/
-obj-y += parse_straps.o
 obj-y += baseboards.o
 obj-y += bbdetect.o

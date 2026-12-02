@@ -34,7 +34,6 @@
 #include <asm/arch/trdc.h>
 
 #include <asm/gpio.h>
-#include "parse_straps.h"
 #include "lpddr4x.h"
 #include "../ts-common/wizard.h"
 
@@ -68,19 +67,32 @@ void spl_board_init(void)
 
 void spl_dram_init(void)
 {
-	struct dram_timing_info *ptiming;
-	u16 resistor_straps = read_bom_straps();
+	struct dram_timing_info *ptiming = NULL;
+	struct ets_device_config *devcfg = wizard_read_config();
 
-	if (resistor_straps & (1 << 1)) {
-		printf("DDR: 2 GB, resistor_straps=%04x\n", resistor_straps);
-		ptiming = &dram_timing_16gb;
-	} else {
-		printf("DDR: 1 GB, resistor_straps=%04x\n", resistor_straps);
-		ptiming = &dram_timing_8gb;
+	if (devcfg) {
+		/* R131 = 0 1GB, 1 = 2GB */
+		switch (devcfg->ram_timing) {
+			case 0:
+				printf("DDR: 1 GB, ram_timing=0\n");
+				ptiming = &dram_timing_8gb;
+				break;
+			case 1:
+				printf("DDR: 2 GB, ram_timing=1\n");
+				ptiming = &dram_timing_16gb;
+				break;
+			default:
+				printf("DDR: Unsupported ram_timing value %d, you probably need a newer u-boot\n",
+						devcfg->ram_timing);
+		}
 	}
 
-	printf("DDR: %uMTS\n", ptiming->fsp_msg[0].drate);
-	ddr_init(ptiming);
+	if (ptiming) {
+		printf("DDR: %uMTS\n", ptiming->fsp_msg[0].drate);
+		ddr_init(ptiming);
+	} else {
+		panic("Could not read ram configuration from the wizard\n");
+	}
 }
 
 int power_init_board(void)
